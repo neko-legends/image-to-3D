@@ -714,6 +714,11 @@ function gpuOptionLabel(gpu: GpuVram) {
   return `${gpu.index}: ${gpu.name} sm_${gpu.computeCap.replace(".", "")}`;
 }
 
+// CUDA 13.4 (PyTorch 2.15) is verified end to end on Linux. Windows keeps CUDA 12.8: its Hunyuan
+// texture step installs prebuilt wheels made for the older PyTorch.
+const RTX50_PROFILE = typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent) ? "cu128" : "cu134";
+const RTX50_PROFILE_NAME = RTX50_PROFILE === "cu134" ? "CUDA 13.4" : "CUDA 12.8";
+
 function runtimeProfileLabel(profile: string) {
   if (profile === "cu134") return "CUDA 13.4 / RTX 50 newest";
   if (profile === "cu128") return "CUDA 12.8 / RTX 50";
@@ -917,7 +922,7 @@ function App() {
     () => selectedCudaGpu(vram, options.cudaDevice),
     [options.cudaDevice, vram]
   );
-  const shouldRecommendCu128 = Boolean(rtx50RecommendationGpu && options.runtimeProfile !== "cu128" && options.runtimeProfile !== "cu134");
+  const shouldRecommendRtx50Profile = Boolean(rtx50RecommendationGpu && options.runtimeProfile !== RTX50_PROFILE);
   const selectedBackendLabel = backendLabels[options.modelBackend];
   const isHunyuanBackend = options.modelBackend === "hunyuan";
   const isTrellisBackend = options.modelBackend === "trellis2";
@@ -2990,17 +2995,17 @@ function App() {
                   </select>
                 </label>
               </div>
-              {shouldRecommendCu128 && rtx50RecommendationGpu ? (
+              {shouldRecommendRtx50Profile && rtx50RecommendationGpu ? (
                 <div className="runtime-recommendation">
                   <span>
-                    {rtx50RecommendationGpu.name} detected. CUDA 12.8 is recommended for RTX 50 GPUs.
+                    {rtx50RecommendationGpu.name} detected. {RTX50_PROFILE_NAME} is recommended for RTX 50 GPUs.
                   </span>
                   <button
                     className="secondary mini-action"
                     disabled={busy}
-                    onClick={() => setOptions((current) => ({ ...current, runtimeProfile: "cu128" }))}
+                    onClick={() => setOptions((current) => ({ ...current, runtimeProfile: RTX50_PROFILE }))}
                   >
-                    Use CUDA 12.8
+                    Use {RTX50_PROFILE_NAME}
                   </button>
                 </div>
               ) : null}
@@ -3169,17 +3174,17 @@ function App() {
                 Where downloaded model files are stored. Leave blank for the shared store, or pick a folder
                 on a roomy drive. Keep it stable across updates to avoid re-downloading.
               </p>
-              {shouldRecommendCu128 && rtx50RecommendationGpu ? (
+              {shouldRecommendRtx50Profile && rtx50RecommendationGpu ? (
                 <div className="runtime-recommendation setup-recommendation">
                   <span>
-                    {rtx50RecommendationGpu.name} detected. CUDA 12.8 is recommended for RTX 50 GPUs.
+                    {rtx50RecommendationGpu.name} detected. {RTX50_PROFILE_NAME} is recommended for RTX 50 GPUs.
                   </span>
                   <button
                     className="secondary mini-action"
                     disabled={busy}
-                    onClick={() => setOptions((current) => ({ ...current, runtimeProfile: "cu128" }))}
+                    onClick={() => setOptions((current) => ({ ...current, runtimeProfile: RTX50_PROFILE }))}
                   >
-                    Use CUDA 12.8
+                    Use {RTX50_PROFILE_NAME}
                   </button>
                 </div>
               ) : null}

@@ -260,12 +260,13 @@ Runtime profiles:
   `torchaudio==2.5.1+cu124`. This is the known-good default for RTX 30/40-series
   cards and falls back to compatible GPUs when a newer card is not supported.
 - `cu128` installs `torch==2.7.1+cu128`, `torchvision==0.22.1+cu128`,
-  `torchaudio==2.7.1+cu128`. This is intended for RTX 50 / Blackwell GPUs.
+  `torchaudio==2.7.1+cu128`. This is the recommended RTX 50 / Blackwell profile on Windows.
 - `cu134` installs `torch==2.15.0+cu134`, `torchvision==0.29.2+cu134`,
-  `torchaudio==2.11.1+cu134`: the newest PyTorch, on CUDA 13.4, for RTX 50 /
-  Blackwell GPUs. It needs an NVIDIA driver with CUDA 13.4 support. Its native
-  extensions build as C++20 (PyTorch 2.10+ requires it). On Linux the build uses a
-  system CUDA 13.4 toolkit (`/opt/cuda` on Arch/Omarchy) with GCC up to 16.
+  `torchaudio==2.11.1+cu134`: the newest PyTorch, on CUDA 13.4. This is the
+  recommended RTX 50 / Blackwell profile on Linux. It needs an NVIDIA driver with
+  CUDA 13.4 support. Its native extensions build as C++20 (PyTorch 2.10+ requires
+  it), with a system CUDA 13.4 toolkit when one is installed (`/opt/cuda` on
+  Arch/Omarchy, GCC up to 16) or else the app-managed NVIDIA compiler.
 
 Choosing a different CUDA GPU does not delete files or reinstall packages; the
 worker only points CUDA at the selected card. Changing the PyTorch runtime
