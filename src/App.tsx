@@ -1,7 +1,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { getCurrentWindow, PhysicalSize } from "@tauri-apps/api/window";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   Box,
   CheckCircle2,
@@ -237,7 +237,7 @@ type PreviewImages = {
   error?: string;
 };
 
-const APP_VERSION = "v26.11.9";
+const APP_VERSION = "v26.12.3";
 const SETTINGS_STORAGE_KEY = "imageTo3D.settings.v3";
 const PREVIOUS_SETTINGS_STORAGE_KEY = "imageTo3D.settings.v2";
 const OLDER_SETTINGS_STORAGE_KEY = "imageTo3D.settings.v1";
@@ -1145,30 +1145,23 @@ function App() {
   }, [remesherSettings]);
 
   useEffect(() => {
-    const updateScale = async () => {
-      const applyScale = (width: number, height: number) => {
-        const scale = Math.min(width / 1920, height / 1080);
-        document.documentElement.style.setProperty("--ui-scale", String(scale));
-      };
-      if (isTauriRuntime()) {
-        const size = await getCurrentWindow().innerSize();
-        applyScale(size.width, size.height);
-        const unlisten = await getCurrentWindow().onResized((event) => {
-          const size = event.payload as PhysicalSize;
-          applyScale(size.width, size.height);
-        });
-        return unlisten;
-      }
-      applyScale(window.innerWidth, window.innerHeight);
-      const onResize = () => applyScale(window.innerWidth, window.innerHeight);
-      window.addEventListener("resize", onResize);
-      return () => window.removeEventListener("resize", onResize);
+    // Fill the whole window at any size or aspect ratio (tiling window managers
+    // such as Hyprland choose the size). Scale by area so a 16:9 window looks
+    // exactly as designed, and never lay out smaller than 1280x720 so nothing
+    // gets cramped; the stage takes the window's own shape, so no letterboxing.
+    const updateScale = () => {
+      const width = Math.max(1, window.innerWidth);
+      const height = Math.max(1, window.innerHeight);
+      const scale = Math.min(Math.sqrt((width * height) / (1920 * 1080)), width / 1280, height / 720);
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--ui-scale", String(scale));
+      rootStyle.setProperty("--stage-width", `${width / scale}px`);
+      rootStyle.setProperty("--stage-height", `${height / scale}px`);
+      document.documentElement.dataset.stageShape = height > width * 1.1 ? "tall" : "wide";
     };
-    let cleanup: (() => void) | undefined;
-    void updateScale().then((unlisten) => {
-      cleanup = unlisten;
-    });
-    return () => cleanup?.();
+    updateScale();
+    window.addEventListener("resize", updateScale);
+    return () => window.removeEventListener("resize", updateScale);
   }, []);
 
   useEffect(() => {

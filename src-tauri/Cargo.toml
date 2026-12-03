@@ -1,6 +1,6 @@
 [package]
 name = "image-to-3d"
-version = "26.11.12"
+version = "26.12.3"
 description = "Local image-to-3D workflow app"
 authors = ["Image To 3D contributors"]
 license = "MIT"

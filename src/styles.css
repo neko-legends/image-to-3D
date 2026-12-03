@@ -50,19 +50,19 @@ p {
 
 .scale-stage {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 1920px;
-  height: 1080px;
-  transform: translate(-50%, -50%) scale(var(--ui-scale));
-  transform-origin: center center;
+  top: 0;
+  left: 0;
+  width: var(--stage-width, 1920px);
+  height: var(--stage-height, 1080px);
+  transform: scale(var(--ui-scale));
+  transform-origin: 0 0;
 }
 
 .app-shell {
   display: grid;
   grid-template-columns: 400px 1fr;
-  width: 1920px;
-  height: 1080px;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -424,6 +424,7 @@ select:disabled {
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 24px;
@@ -448,8 +449,10 @@ select:disabled {
 }
 
 .actions {
-  flex: none;
+  flex: 0 1 auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 10px;
   align-items: center;
 }
@@ -1147,4 +1150,28 @@ button:disabled {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Tall (portrait) windows: give the 3D preview the full width and put the
+   input panel under it; stack the runtime controls and buttons. */
+[data-stage-shape="tall"] .media-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-stage-shape="tall"] .preview-panel {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+[data-stage-shape="tall"] .input-panel {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+[data-stage-shape="tall"] .model-frame {
+  aspect-ratio: 4 / 3;
+}
+
+[data-stage-shape="tall"] .workspace-runtime {
+  grid-template-columns: minmax(0, 1fr);
 }
