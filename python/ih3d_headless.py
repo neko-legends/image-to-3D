@@ -73,6 +73,56 @@ TRELLIS_PRESETS = {
         "trellisRemesh": False,
     },
 }
+TRELLIS_TURBO_PRESETS = {
+    "preview": {
+        "trellisResolution": 512,
+        "trellisSparseSteps": 12,
+        "trellisShapeSteps": 4,
+        "trellisShapeGuidance": 1.0,
+        "trellisTextureSteps": 12,
+        "trellisTextureGuidance": 1.0,
+        "trellisTextureRescale": 0.0,
+        "trellisDecimationTarget": 20000,
+        "trellisTextureSize": 1024,
+        "trellisRemesh": False,
+    },
+    "standard": {
+        "trellisResolution": 1024,
+        "trellisSparseSteps": 12,
+        "trellisShapeSteps": 4,
+        "trellisShapeGuidance": 1.0,
+        "trellisTextureSteps": 12,
+        "trellisTextureGuidance": 1.0,
+        "trellisTextureRescale": 0.0,
+        "trellisDecimationTarget": 100000,
+        "trellisTextureSize": 2048,
+        "trellisRemesh": False,
+    },
+    "quality": {
+        "trellisResolution": 1024,
+        "trellisSparseSteps": 12,
+        "trellisShapeSteps": 4,
+        "trellisShapeGuidance": 1.0,
+        "trellisTextureSteps": 16,
+        "trellisTextureGuidance": 1.0,
+        "trellisTextureRescale": 0.0,
+        "trellisDecimationTarget": 200000,
+        "trellisTextureSize": 2048,
+        "trellisRemesh": False,
+    },
+    "highpoly": {
+        "trellisResolution": 1024,
+        "trellisSparseSteps": 12,
+        "trellisShapeSteps": 4,
+        "trellisShapeGuidance": 1.0,
+        "trellisTextureSteps": 16,
+        "trellisTextureGuidance": 1.0,
+        "trellisTextureRescale": 0.0,
+        "trellisDecimationTarget": 500000,
+        "trellisTextureSize": 4096,
+        "trellisRemesh": False,
+    },
+}
 
 
 def configure_text_streams() -> None:
@@ -182,7 +232,9 @@ def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run Image To 3D without the GUI.")
     parser.add_argument("inputs", nargs="*", help="Input image paths for generation.")
     parser.add_argument("--action", choices=["generate", "setup"], default="generate")
-    parser.add_argument("--model-backend", choices=["hunyuan", "trellis2"], default=None)
+    parser.add_argument("--model-backend", choices=["hunyuan", "trellis2", "trellis2-turbo"], default=None)
+    parser.add_argument("--trellis-resolution", type=int, choices=[512, 1024, 1536], default=None)
+    parser.add_argument("--trellis-texture-size", type=int, default=None)
     parser.add_argument("--mode", choices=["meshTexture", "meshOnly", "textureOnly"], default=None)
     parser.add_argument("--cuda-device", default=None, help="CUDA GPU index to use, or auto.")
     parser.add_argument(
@@ -237,10 +289,17 @@ def build_options(args: argparse.Namespace, root: Path) -> dict[str, object]:
         options["meshDetail"] = args.mesh_detail
         if args.mesh_detail in MESH_DETAIL_PRESETS:
             options.update(MESH_DETAIL_PRESETS[args.mesh_detail])
+    preset_table = (
+        TRELLIS_TURBO_PRESETS
+        if args.model_backend == "trellis2-turbo"
+        else TRELLIS_PRESETS
+    )
+    if args.model_backend == "trellis2-turbo" and not args.trellis_preset:
+        options.update(preset_table[str(options.get("trellisPreset", "standard"))])
     if args.trellis_preset:
         options["trellisPreset"] = args.trellis_preset
-        if args.trellis_preset in TRELLIS_PRESETS:
-            options.update(TRELLIS_PRESETS[args.trellis_preset])
+        if args.trellis_preset in preset_table:
+            options.update(preset_table[args.trellis_preset])
 
     overrides = {
         "mode": args.mode,
@@ -259,6 +318,8 @@ def build_options(args: argparse.Namespace, root: Path) -> dict[str, object]:
         "textureViewSize": args.texture_view_size,
         "textureSize": args.texture_size,
         "trellisDecimationTarget": args.trellis_decimation_target,
+        "trellisResolution": args.trellis_resolution,
+        "trellisTextureSize": args.trellis_texture_size,
     }
     for key, value in overrides.items():
         if value is not None:
@@ -274,7 +335,14 @@ def build_options(args: argparse.Namespace, root: Path) -> dict[str, object]:
         for key, value in mesh_overrides.items():
             if value is not None:
                 options[key] = value
-    if args.trellis_decimation_target is not None:
+    if any(
+        value is not None
+        for value in (
+            args.trellis_decimation_target,
+            args.trellis_resolution,
+            args.trellis_texture_size,
+        )
+    ):
         options["trellisPreset"] = "custom"
     return options
 

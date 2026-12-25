@@ -35,7 +35,7 @@ import { ObjPreviewViewer } from "./ObjPreviewViewer";
 import { parseVoxelSidecar, VoxelDssViewer, type VoxelSidecar } from "./VoxelDssViewer";
 
 type PipelineMode = "meshTexture" | "meshOnly" | "textureOnly";
-type ModelBackend = "hunyuan" | "trellis2";
+type ModelBackend = "hunyuan" | "trellis2" | "trellis2-turbo";
 type SeedMode = "fixed" | "randomize";
 type MeshDetail = "low" | "medium" | "high" | "custom";
 type TrellisPreset = "preview" | "standard" | "quality" | "highpoly" | "custom";
@@ -90,6 +90,7 @@ type RuntimeStatus = {
   trellisEnvReady: boolean;
   trellisSourceReady: boolean;
   trellisModelsReady: boolean;
+  trellisTurboModelsReady?: boolean;
   shapeModelReady: boolean;
   paintModelReady: boolean;
   textureWheelsReady: boolean;
@@ -261,7 +262,8 @@ const defaultRemesherSettings: RemesherSettings = {
 
 const backendLabels: Record<ModelBackend, string> = {
   hunyuan: "Hunyuan3D 2.1",
-  trellis2: "TRELLIS.2 4B"
+  trellis2: "TRELLIS.2 4B",
+  "trellis2-turbo": "TRELLIS.2 Turbo"
 };
 
 type JobHistoryItem = {
@@ -328,26 +330,29 @@ const trellisPresetLabels: Record<TrellisPreset, string> = {
   custom: "Custom"
 };
 
-const trellisPresets: Record<
-  Exclude<TrellisPreset, "custom">,
-  Pick<
-    ImageTo3DOptions,
-    | "trellisResolution"
-    | "trellisSparseSteps"
-    | "trellisShapeSteps"
-    | "trellisTextureSteps"
-    | "trellisTextureGuidance"
-    | "trellisDecimationTarget"
-    | "trellisTextureSize"
-    | "trellisRemesh"
-  >
-> = {
+type TrellisPresetFields = Pick<
+  ImageTo3DOptions,
+  | "trellisResolution"
+  | "trellisSparseSteps"
+  | "trellisShapeSteps"
+  | "trellisShapeGuidance"
+  | "trellisTextureSteps"
+  | "trellisTextureGuidance"
+  | "trellisTextureRescale"
+  | "trellisDecimationTarget"
+  | "trellisTextureSize"
+  | "trellisRemesh"
+>;
+
+const trellisPresets: Record<Exclude<TrellisPreset, "custom">, TrellisPresetFields> = {
   preview: {
     trellisResolution: 512,
     trellisSparseSteps: 12,
     trellisShapeSteps: 12,
+    trellisShapeGuidance: 7.5,
     trellisTextureSteps: 12,
     trellisTextureGuidance: 3,
+    trellisTextureRescale: 0.5,
     trellisDecimationTarget: 20000,
     trellisTextureSize: 1024,
     trellisRemesh: false
@@ -356,8 +361,10 @@ const trellisPresets: Record<
     trellisResolution: 1024,
     trellisSparseSteps: 12,
     trellisShapeSteps: 12,
+    trellisShapeGuidance: 7.5,
     trellisTextureSteps: 12,
     trellisTextureGuidance: 7.5,
+    trellisTextureRescale: 0.5,
     trellisDecimationTarget: 100000,
     trellisTextureSize: 2048,
     trellisRemesh: false
@@ -366,8 +373,10 @@ const trellisPresets: Record<
     trellisResolution: 1024,
     trellisSparseSteps: 25,
     trellisShapeSteps: 25,
+    trellisShapeGuidance: 7.5,
     trellisTextureSteps: 25,
     trellisTextureGuidance: 7.5,
+    trellisTextureRescale: 0.5,
     trellisDecimationTarget: 200000,
     trellisTextureSize: 2048,
     trellisRemesh: false
@@ -376,8 +385,61 @@ const trellisPresets: Record<
     trellisResolution: 1024,
     trellisSparseSteps: 25,
     trellisShapeSteps: 25,
+    trellisShapeGuidance: 7.5,
     trellisTextureSteps: 25,
     trellisTextureGuidance: 7.5,
+    trellisTextureRescale: 0.5,
+    trellisDecimationTarget: 500000,
+    trellisTextureSize: 4096,
+    trellisRemesh: false
+  }
+};
+
+const trellisTurboPresets: Record<Exclude<TrellisPreset, "custom">, TrellisPresetFields> = {
+  preview: {
+    trellisResolution: 512,
+    trellisSparseSteps: 12,
+    trellisShapeSteps: 4,
+    trellisShapeGuidance: 1,
+    trellisTextureSteps: 12,
+    trellisTextureGuidance: 1,
+    trellisTextureRescale: 0,
+    trellisDecimationTarget: 20000,
+    trellisTextureSize: 1024,
+    trellisRemesh: false
+  },
+  standard: {
+    trellisResolution: 1024,
+    trellisSparseSteps: 12,
+    trellisShapeSteps: 4,
+    trellisShapeGuidance: 1,
+    trellisTextureSteps: 12,
+    trellisTextureGuidance: 1,
+    trellisTextureRescale: 0,
+    trellisDecimationTarget: 100000,
+    trellisTextureSize: 2048,
+    trellisRemesh: false
+  },
+  quality: {
+    trellisResolution: 1024,
+    trellisSparseSteps: 12,
+    trellisShapeSteps: 4,
+    trellisShapeGuidance: 1,
+    trellisTextureSteps: 16,
+    trellisTextureGuidance: 1,
+    trellisTextureRescale: 0,
+    trellisDecimationTarget: 200000,
+    trellisTextureSize: 2048,
+    trellisRemesh: false
+  },
+  highpoly: {
+    trellisResolution: 1024,
+    trellisSparseSteps: 12,
+    trellisShapeSteps: 4,
+    trellisShapeGuidance: 1,
+    trellisTextureSteps: 16,
+    trellisTextureGuidance: 1,
+    trellisTextureRescale: 0,
     trellisDecimationTarget: 500000,
     trellisTextureSize: 4096,
     trellisRemesh: false
@@ -485,8 +547,12 @@ function coerceMode(value: unknown, fallback: PipelineMode): PipelineMode {
     : fallback;
 }
 
+function isTrellisBackendValue(backend: ModelBackend): boolean {
+  return backend === "trellis2" || backend === "trellis2-turbo";
+}
+
 function coerceModelBackend(value: unknown, fallback: ModelBackend): ModelBackend {
-  return value === "trellis2" || value === "hunyuan" ? value : fallback;
+  return value === "trellis2" || value === "trellis2-turbo" || value === "hunyuan" ? value : fallback;
 }
 
 function coerceRuntimeProfile(value: unknown, fallback: string) {
@@ -530,10 +596,16 @@ function applyGeometryPreset(options: ImageTo3DOptions, meshDetail: MeshDetail):
     : { ...options, meshDetail, ...meshDetailPresets[meshDetail] };
 }
 
-function applyTrellisPreset(options: ImageTo3DOptions, trellisPreset: TrellisPreset): ImageTo3DOptions {
-  return trellisPreset === "custom"
-    ? { ...options, trellisPreset }
-    : { ...options, trellisPreset, ...trellisPresets[trellisPreset] };
+function applyTrellisPreset(
+  options: ImageTo3DOptions,
+  trellisPreset: TrellisPreset,
+  backend: ModelBackend = options.modelBackend
+): ImageTo3DOptions {
+  if (trellisPreset === "custom") {
+    return { ...options, trellisPreset };
+  }
+  const table = backend === "trellis2-turbo" ? trellisTurboPresets : trellisPresets;
+  return { ...options, trellisPreset, ...table[trellisPreset] };
 }
 
 function withCustomTrellisSettings(
@@ -777,9 +849,11 @@ function orderOutputPaths(paths: string[]) {
 function runtimeReady(runtime: RuntimeStatus | null, options?: ImageTo3DOptions) {
   const profileReady = !options || runtime?.envRuntimeProfile === options.runtimeProfile;
   const backend = options?.modelBackend ?? runtime?.selectedBackend ?? "hunyuan";
-  const backendReady = backend === "trellis2"
-    ? runtime?.trellisEnvReady && runtime.trellisSourceReady && runtime.trellisModelsReady
-    : runtime?.hunyuanEnvReady && runtime.hunyuanSourceReady && runtime.hunyuanModelsReady;
+  const backendReady = backend === "trellis2-turbo"
+    ? runtime?.trellisEnvReady && runtime.trellisSourceReady && runtime.trellisTurboModelsReady
+    : backend === "trellis2"
+      ? runtime?.trellisEnvReady && runtime.trellisSourceReady && runtime.trellisModelsReady
+      : runtime?.hunyuanEnvReady && runtime.hunyuanSourceReady && runtime.hunyuanModelsReady;
   const textureReady = backend !== "hunyuan" || !options || options.mode === "meshOnly"
     ? true
     : runtime?.textureWheelsReady && runtime.realesrganReady;
@@ -791,6 +865,9 @@ function runtimeNeedsSetup(runtime: RuntimeStatus | null, options?: ImageTo3DOpt
 }
 
 function backendRuntimeReady(runtime: RuntimeStatus | null, backend: ModelBackend) {
+  if (backend === "trellis2-turbo") {
+    return Boolean(runtime?.trellisEnvReady && runtime.trellisSourceReady && runtime.trellisTurboModelsReady);
+  }
   return backend === "trellis2"
     ? Boolean(runtime?.trellisEnvReady && runtime.trellisSourceReady && runtime.trellisModelsReady)
     : Boolean(runtime?.hunyuanEnvReady && runtime.hunyuanSourceReady && runtime.hunyuanModelsReady);
@@ -925,12 +1002,17 @@ function App() {
   const shouldRecommendRtx50Profile = Boolean(rtx50RecommendationGpu && options.runtimeProfile !== RTX50_PROFILE);
   const selectedBackendLabel = backendLabels[options.modelBackend];
   const isHunyuanBackend = options.modelBackend === "hunyuan";
-  const isTrellisBackend = options.modelBackend === "trellis2";
-  const anyBackendInstalled = Boolean(runtime?.anyModelsReady || runtime?.hunyuanModelsReady || runtime?.trellisModelsReady);
+  const isTrellisBackend = isTrellisBackendValue(options.modelBackend);
+  const anyBackendInstalled = Boolean(
+    runtime?.anyModelsReady ||
+    runtime?.hunyuanModelsReady ||
+    runtime?.trellisModelsReady ||
+    runtime?.trellisTurboModelsReady
+  );
   const completeCount = useMemo(() => queue.filter((item) => item.status === "done").length, [queue]);
   const errorCount = useMemo(() => queue.filter((item) => item.status === "error").length, [queue]);
   const selectedPresetAverage = isTrellisBackend
-    ? jobHistory.presetAverages[`trellis2:${options.trellisPreset}`]
+    ? jobHistory.presetAverages[`${options.modelBackend}:${options.trellisPreset}`]
     : undefined;
   const selectedItem = useMemo(
     () => queue.find((item) => item.path === selectedPath) ?? queue[0],
@@ -1694,16 +1776,23 @@ function App() {
               <select
                 value={options.modelBackend}
                 disabled={busy}
-                onChange={(event) =>
-                  setOptions((current) => ({
-                    ...current,
-                    modelBackend: event.target.value as ModelBackend,
-                    mode: event.target.value === "trellis2" ? "meshTexture" : current.mode
-                  }))
-                }
+                onChange={(event) => {
+                  const nextBackend = event.target.value as ModelBackend;
+                  setOptions((current) => {
+                    const updated: ImageTo3DOptions = {
+                      ...current,
+                      modelBackend: nextBackend,
+                      mode: isTrellisBackendValue(nextBackend) ? "meshTexture" : current.mode
+                    };
+                    return isTrellisBackendValue(nextBackend)
+                      ? applyTrellisPreset(updated, updated.trellisPreset, nextBackend)
+                      : updated;
+                  });
+                }}
               >
                 <option value="hunyuan">Hunyuan3D 2.1 mesh/PBR</option>
                 <option value="trellis2">TRELLIS.2 4B O-Voxel/PBR</option>
+                <option value="trellis2-turbo">TRELLIS.2 Turbo (4-step fast PBR)</option>
               </select>
             </label>
             {isHunyuanBackend ? (
@@ -2168,7 +2257,7 @@ function App() {
           <section className="panel">
             <div className="panel-title">
               <Box size={16} />
-              TRELLIS.2
+              {options.modelBackend === "trellis2-turbo" ? "TRELLIS.2 Turbo" : "TRELLIS.2"}
             </div>
             <label className="field">
               <span>Preset</span>
@@ -3035,6 +3124,9 @@ function App() {
                 <p className={runtime?.trellisModelsReady ? "ok" : "warn"}>
                   TRELLIS.2: {runtime?.trellisModelsReady ? "installed" : "not installed"}
                 </p>
+                <p className={runtime?.trellisTurboModelsReady ? "ok" : "warn"}>
+                  TRELLIS.2 Turbo: {runtime?.trellisTurboModelsReady ? "installed" : "not installed"}
+                </p>
               </div>
             </div>
             <div className="runtime-actions">
@@ -3100,16 +3192,23 @@ function App() {
                   <select
                     value={options.modelBackend}
                     disabled={busy}
-                    onChange={(event) =>
-                      setOptions((current) => ({
-                        ...current,
-                        modelBackend: event.target.value as ModelBackend,
-                        mode: event.target.value === "trellis2" ? "meshTexture" : current.mode
-                      }))
-                    }
+                    onChange={(event) => {
+                      const nextBackend = event.target.value as ModelBackend;
+                      setOptions((current) => {
+                        const updated: ImageTo3DOptions = {
+                          ...current,
+                          modelBackend: nextBackend,
+                          mode: isTrellisBackendValue(nextBackend) ? "meshTexture" : current.mode
+                        };
+                        return isTrellisBackendValue(nextBackend)
+                          ? applyTrellisPreset(updated, updated.trellisPreset, nextBackend)
+                          : updated;
+                      });
+                    }}
                   >
                     <option value="hunyuan">Hunyuan3D 2.1</option>
                     <option value="trellis2">TRELLIS.2 4B</option>
+                    <option value="trellis2-turbo">TRELLIS.2 Turbo</option>
                   </select>
                 </label>
                 <label className="field">

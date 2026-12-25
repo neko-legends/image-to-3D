@@ -53,19 +53,24 @@ DINO_REPO = "facebook/dinov2-giant"
 TRELLIS_REPO = "microsoft/TRELLIS.2"
 TRELLIS_SOURCE_URL = "https://github.com/microsoft/TRELLIS.2.git"
 TRELLIS_MODEL_REPO = "microsoft/TRELLIS.2-4B"
+TRELLIS_TURBO_MODEL_REPO = "voyager-so/TRELLIS.2-Turbo"
 TRELLIS_DINOV3_REPO = "facebook/dinov3-vitl16-pretrain-lvd1689m"
 TRELLIS_REMBG_REPO = "briaai/RMBG-2.0"
+TRELLIS_BIREFNET_REPO = "ZhengPeng7/BiRefNet"
+TRELLIS_BIREFNET_REVISION = "ee8863f3d5a45cee9a24359528309b5b8b8ced06"
 # RMBG-2.0 is gated on Hugging Face. Without access, use BiRefNet (MIT), the open model it is built on
 # and TRELLIS.2's own default, pinned to a revision: (repo, revision).
 # DINOv3 is gated too and has no substitute: the user needs access from Meta (see gated_model_help).
 TRELLIS_OPEN_FALLBACKS = {
-    TRELLIS_REMBG_REPO: ("ZhengPeng7/BiRefNet", "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"),
+    TRELLIS_REMBG_REPO: (TRELLIS_BIREFNET_REPO, "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"),
+    TRELLIS_BIREFNET_REPO: (TRELLIS_BIREFNET_REPO, TRELLIS_BIREFNET_REVISION),
 }
 ENV_MARKER = ".ih3d-env-v4-ready"
 HUNYUAN_SOURCE_MARKER = ".ih3d-source-v1-ready"
 HUNYUAN_MODEL_MARKER = ".ih3d-models-v1-ready"
 TRELLIS_SOURCE_MARKER = ".i3d-trellis-source-v1-ready"
 TRELLIS_MODEL_MARKER = ".i3d-trellis-models-v3-ready"
+TRELLIS_TURBO_MODEL_MARKER = ".i3d-trellis-turbo-models-v1-ready"
 HUNYUAN_ENV_MARKER = ".i3d-hunyuan-env-v2-ready"
 TRELLIS_ENV_MARKER = ".i3d-trellis-env-v3-ready"
 WHEEL_MARKER = ".ih3d-texture-wheels-v1-ready"
@@ -348,8 +353,13 @@ TRELLIS_PRESETS: dict[str, dict[str, Any]] = {
         "trellisResolution": 512,
         "trellisSparseSteps": 12,
         "trellisShapeSteps": 12,
+        "trellisShapeGuidance": 7.5,
+        "trellisShapeRescale": 0.5,
+        "trellisShapeRescaleT": 3.0,
         "trellisTextureSteps": 12,
         "trellisTextureGuidance": 3.0,
+        "trellisTextureRescale": 0.5,
+        "trellisTextureRescaleT": 3.0,
         "trellisDecimationTarget": 20_000,
         "trellisTextureSize": 1024,
         "trellisRemesh": False,
@@ -358,8 +368,13 @@ TRELLIS_PRESETS: dict[str, dict[str, Any]] = {
         "trellisResolution": 1024,
         "trellisSparseSteps": 12,
         "trellisShapeSteps": 12,
+        "trellisShapeGuidance": 7.5,
+        "trellisShapeRescale": 0.5,
+        "trellisShapeRescaleT": 3.0,
         "trellisTextureSteps": 12,
         "trellisTextureGuidance": 7.5,
+        "trellisTextureRescale": 0.5,
+        "trellisTextureRescaleT": 3.0,
         "trellisDecimationTarget": 100_000,
         "trellisTextureSize": 2048,
         "trellisRemesh": False,
@@ -368,8 +383,13 @@ TRELLIS_PRESETS: dict[str, dict[str, Any]] = {
         "trellisResolution": 1024,
         "trellisSparseSteps": 25,
         "trellisShapeSteps": 25,
+        "trellisShapeGuidance": 7.5,
+        "trellisShapeRescale": 0.5,
+        "trellisShapeRescaleT": 3.0,
         "trellisTextureSteps": 25,
         "trellisTextureGuidance": 7.5,
+        "trellisTextureRescale": 0.5,
+        "trellisTextureRescaleT": 3.0,
         "trellisDecimationTarget": 200_000,
         "trellisTextureSize": 2048,
         "trellisRemesh": False,
@@ -378,8 +398,76 @@ TRELLIS_PRESETS: dict[str, dict[str, Any]] = {
         "trellisResolution": 1024,
         "trellisSparseSteps": 25,
         "trellisShapeSteps": 25,
+        "trellisShapeGuidance": 7.5,
+        "trellisShapeRescale": 0.5,
+        "trellisShapeRescaleT": 3.0,
         "trellisTextureSteps": 25,
         "trellisTextureGuidance": 7.5,
+        "trellisTextureRescale": 0.5,
+        "trellisTextureRescaleT": 3.0,
+        "trellisDecimationTarget": 500_000,
+        "trellisTextureSize": 4096,
+        "trellisRemesh": False,
+    },
+}
+
+TRELLIS_TURBO_PRESETS: dict[str, dict[str, Any]] = {
+    "preview": {
+        "trellisResolution": 512,
+        "trellisSparseSteps": 12,
+        "trellisShapeSteps": 4,
+        "trellisShapeGuidance": 1.0,
+        "trellisShapeRescale": 0.5,
+        "trellisShapeRescaleT": 3.0,
+        "trellisTextureSteps": 12,
+        "trellisTextureGuidance": 1.0,
+        "trellisTextureRescale": 0.0,
+        "trellisTextureRescaleT": 3.0,
+        "trellisDecimationTarget": 20_000,
+        "trellisTextureSize": 1024,
+        "trellisRemesh": False,
+    },
+    "standard": {
+        "trellisResolution": 1024,
+        "trellisSparseSteps": 12,
+        "trellisShapeSteps": 4,
+        "trellisShapeGuidance": 1.0,
+        "trellisShapeRescale": 0.5,
+        "trellisShapeRescaleT": 3.0,
+        "trellisTextureSteps": 12,
+        "trellisTextureGuidance": 1.0,
+        "trellisTextureRescale": 0.0,
+        "trellisTextureRescaleT": 3.0,
+        "trellisDecimationTarget": 100_000,
+        "trellisTextureSize": 2048,
+        "trellisRemesh": False,
+    },
+    "quality": {
+        "trellisResolution": 1024,
+        "trellisSparseSteps": 12,
+        "trellisShapeSteps": 4,
+        "trellisShapeGuidance": 1.0,
+        "trellisShapeRescale": 0.5,
+        "trellisShapeRescaleT": 3.0,
+        "trellisTextureSteps": 16,
+        "trellisTextureGuidance": 1.0,
+        "trellisTextureRescale": 0.0,
+        "trellisTextureRescaleT": 3.0,
+        "trellisDecimationTarget": 200_000,
+        "trellisTextureSize": 2048,
+        "trellisRemesh": False,
+    },
+    "highpoly": {
+        "trellisResolution": 1024,
+        "trellisSparseSteps": 12,
+        "trellisShapeSteps": 4,
+        "trellisShapeGuidance": 1.0,
+        "trellisShapeRescale": 0.5,
+        "trellisShapeRescaleT": 3.0,
+        "trellisTextureSteps": 16,
+        "trellisTextureGuidance": 1.0,
+        "trellisTextureRescale": 0.0,
+        "trellisTextureRescaleT": 3.0,
         "trellisDecimationTarget": 500_000,
         "trellisTextureSize": 4096,
         "trellisRemesh": False,
@@ -432,17 +520,33 @@ def env_marker_flavor(marker: Path) -> str | None:
 
 
 def normalize_model_backend(value: Any) -> str:
-    backend = str(value or "hunyuan").strip()
+    backend = str(value or "hunyuan").strip().lower()
+    if backend in {"trellis2-turbo", "trellis-turbo", "trellis2_turbo", "turbo"}:
+        return "trellis2-turbo"
     if backend in {"trellis", "trellis2"}:
         return "trellis2"
     return "hunyuan"
+
+
+def is_trellis_backend(backend: str) -> bool:
+    return backend in {"trellis2", "trellis2-turbo"}
+
+
+def trellis_model_repo_for_backend(backend: str) -> str:
+    return TRELLIS_TURBO_MODEL_REPO if backend == "trellis2-turbo" else TRELLIS_MODEL_REPO
+
+
+def trellis_model_marker_for_backend(backend: str) -> str:
+    return TRELLIS_TURBO_MODEL_MARKER if backend == "trellis2-turbo" else TRELLIS_MODEL_MARKER
 
 
 def apply_trellis_preset(options: dict[str, Any]) -> None:
     preset_name = str(options.get("trellisPreset", "standard")).strip().lower()
     if preset_name == "custom":
         return
-    preset = TRELLIS_PRESETS.get(preset_name)
+    backend = normalize_model_backend(options.get("modelBackend"))
+    table = TRELLIS_TURBO_PRESETS if backend == "trellis2-turbo" else TRELLIS_PRESETS
+    preset = table.get(preset_name)
     if preset is None:
         options["trellisPreset"] = "custom"
         return
@@ -500,7 +604,7 @@ def begin_job_manifest(job: dict[str, Any], paths: dict[str, Path], backend: str
     job_id = str(job.get("job_id") or f"job-{int(time.time())}")
     preset = (
         str(options.get("trellisPreset", "custom"))
-        if backend == "trellis2"
+        if is_trellis_backend(backend)
         else f"{options.get('mode', 'meshTexture')}:{options.get('meshDetail', 'custom')}"
     )
     started_epoch = time.time()
@@ -2691,7 +2795,7 @@ def prepare_managed_environment(app_data_dir: Path, pytorch_profile: str, model_
         paths[key].mkdir(parents=True, exist_ok=True)
     configure_portable_cache_env(paths)
     python_path = ensure_env(paths, pytorch_profile)
-    if model_backend == "trellis2":
+    if is_trellis_backend(model_backend):
         ensure_trellis_source(paths)
         ensure_trellis_env(python_path, paths)
     else:
@@ -2895,7 +2999,7 @@ def use_local_trellis_support_models() -> None:
 
         def build(*args: Any, **kwargs: Any) -> Any:
             name = kwargs.get("model_name") or (args[0] if args else None)
-            if name in (TRELLIS_DINOV3_REPO, TRELLIS_REMBG_REPO):
+            if name in (TRELLIS_DINOV3_REPO, TRELLIS_REMBG_REPO, TRELLIS_BIREFNET_REPO):
                 local = resolve_trellis_support_model(name, label, download=True)
                 if args:
                     args = (local, *args[1:])
@@ -2910,9 +3014,11 @@ def use_local_trellis_support_models() -> None:
     redirect(rembg, "BiRefNet", "background removal model")
 
 
-def ensure_trellis_models(paths: dict[str, Path]) -> None:
+def ensure_trellis_models(paths: dict[str, Path], model_backend: str = "trellis2") -> None:
     paths["model_dir"].mkdir(parents=True, exist_ok=True)
-    marker = paths["model_dir"] / TRELLIS_MODEL_MARKER
+    backend = normalize_model_backend(model_backend)
+    repo_id = trellis_model_repo_for_backend(backend)
+    marker = paths["model_dir"] / trellis_model_marker_for_backend(backend)
     if marker.exists():
         return
     os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
@@ -2920,15 +3026,26 @@ def ensure_trellis_models(paths: dict[str, Path]) -> None:
     from huggingface_hub.utils import disable_progress_bars
 
     disable_progress_bars()
-    emit("model", "Downloading TRELLIS.2 4B model bundle")
-    snapshot_download(
-        repo_id=TRELLIS_MODEL_REPO,
-        local_files_only=False,
-        tqdm_class=hf_snapshot_progress_class("TRELLIS.2 model files"),
-    )
+    if backend == "trellis2-turbo":
+        emit("model", "Downloading TRELLIS.2 Turbo model bundle")
+        snapshot_download(
+            repo_id=repo_id,
+            ignore_patterns=["comfyui/*", "workflows/*", "assets/*"],
+            local_files_only=False,
+            tqdm_class=hf_snapshot_progress_class("TRELLIS.2 Turbo model files"),
+        )
+        rembg_repo = TRELLIS_BIREFNET_REPO
+    else:
+        emit("model", "Downloading TRELLIS.2 4B model bundle")
+        snapshot_download(
+            repo_id=repo_id,
+            local_files_only=False,
+            tqdm_class=hf_snapshot_progress_class("TRELLIS.2 model files"),
+        )
+        rembg_repo = TRELLIS_REMBG_REPO
     for repo, label in (
         (TRELLIS_DINOV3_REPO, "DINOv3 image conditioning model"),
-        (TRELLIS_REMBG_REPO, "background removal model"),
+        (rembg_repo, "background removal model"),
     ):
         emit("model", f"Checking TRELLIS.2 {label}")
         resolve_trellis_support_model(repo, label, download=True)
@@ -4395,6 +4512,10 @@ def run_trellis_generation(job: dict[str, Any], paths: dict[str, Path]) -> None:
     )
 
     options = job.get("options", {})
+    backend = normalize_model_backend(options.get("modelBackend"))
+    is_turbo = backend == "trellis2-turbo"
+    model_repo = trellis_model_repo_for_backend(backend)
+    model_label = "TRELLIS.2 Turbo" if is_turbo else "TRELLIS.2"
     apply_trellis_preset(options)
     overwrite = as_bool(options.get("overwrite"), False)
     requested_output = Path(str(options.get("outputDir", "")).strip() or paths["output_dir"])
@@ -4409,24 +4530,25 @@ def run_trellis_generation(job: dict[str, Any], paths: dict[str, Path]) -> None:
     total = len(input_paths)
     failed_count = 0
     batch_started = time.perf_counter()
-    begin_job_manifest(job, paths, "trellis2")
+    begin_job_manifest(job, paths, backend)
 
     try:
-        key = (TRELLIS_MODEL_REPO, as_bool(options.get("forceOffload"), False))
+        key = (model_repo, as_bool(options.get("forceOffload"), False))
         pipeline = PIPELINE_CACHE.get("trellis_pipeline") if PIPELINE_CACHE.get("trellis_key") == key else None
         if pipeline is None:
+            release_cached_pipelines(("trellis",), torch, f"Switching TRELLIS.2 pipeline to {model_label}")
             model_started = time.perf_counter()
-            emit("model", "Loading TRELLIS.2 model on CUDA")
+            emit("model", f"Loading {model_label} model on CUDA")
             use_local_trellis_support_models()
-            pipeline = Trellis2ImageTo3DPipeline.from_pretrained(TRELLIS_MODEL_REPO)
+            pipeline = Trellis2ImageTo3DPipeline.from_pretrained(model_repo)
             if as_bool(options.get("forceOffload"), False):
                 pipeline.low_vram = True
             pipeline.cuda()
             PIPELINE_CACHE["trellis_pipeline"] = pipeline
             PIPELINE_CACHE["trellis_key"] = key
-            emit_timing("TRELLIS.2 model load", model_started)
+            emit_timing(f"{model_label} model load", model_started)
         else:
-            emit("model", "Reusing loaded TRELLIS.2 model")
+            emit("model", f"Reusing loaded {model_label} model")
 
         for index, image_path in enumerate(input_paths):
             image_started = time.perf_counter()
@@ -4460,7 +4582,11 @@ def run_trellis_generation(job: dict[str, Any], paths: dict[str, Path]) -> None:
                     emit_timing("TRELLIS.2 subject crop", crop_started, path=str(image_path))
                 seed = seed_value(options, "trellisSeed", "trellisSeedMode")
                 stage_started = time.perf_counter()
-                emit("stage_start", f"Generating TRELLIS.2 asset for {image_path.name}", path=str(image_path))
+                emit("stage_start", f"Generating {model_label} asset for {image_path.name}", path=str(image_path))
+                if torch.cuda.is_available():
+                    torch.cuda.reset_peak_memory_stats()
+                shape_defaults = (4, 1.0, 0.5, 3.0) if is_turbo else (12, 7.5, 0.5, 3.0)
+                tex_defaults = (12, 1.0, 0.0, 3.0) if is_turbo else (12, 3.0, 0.5, 3.0)
                 meshes = pipeline.run(
                     image,
                     seed=seed,
@@ -4473,12 +4599,12 @@ def run_trellis_generation(job: dict[str, Any], paths: dict[str, Path]) -> None:
                     shape_slat_sampler_params=trellis_sampler_params(
                         options,
                         "trellisShape",
-                        (12, 7.5, 0.5, 3.0),
+                        shape_defaults,
                     ),
                     tex_slat_sampler_params=trellis_sampler_params(
                         options,
                         "trellisTexture",
-                        (12, 3.0, 0.5, 3.0),
+                        tex_defaults,
                     ),
                 )
                 emit_timing("TRELLIS.2 generation", stage_started, path=str(image_path))
@@ -4538,7 +4664,7 @@ def run_trellis_generation(job: dict[str, Any], paths: dict[str, Path]) -> None:
 
 def run_generation(job: dict[str, Any], paths: dict[str, Path]) -> None:
     options = job.get("options", {})
-    if normalize_model_backend(options.get("modelBackend")) == "trellis2":
+    if is_trellis_backend(normalize_model_backend(options.get("modelBackend"))):
         run_trellis_generation(job, paths)
         return
     run_hunyuan_generation(job, paths)
@@ -4556,9 +4682,9 @@ def run_managed_job(job: dict[str, Any]) -> None:
 
     action = str(job.get("action", "generate"))
     configure_cuda_device(options.get("cudaDevice", "auto"))
-    if model_backend == "trellis2":
+    if is_trellis_backend(model_backend):
         ensure_trellis_source(paths)
-        ensure_trellis_models(paths)
+        ensure_trellis_models(paths, model_backend)
     else:
         include_texture = action == "setup" or str(options.get("mode", "meshTexture")) != "meshOnly"
         if paths["hunyuan_source_dir"].is_dir():
@@ -4566,7 +4692,11 @@ def run_managed_job(job: dict[str, Any]) -> None:
         ensure_hunyuan_models(paths, include_texture=include_texture)
 
     if action == "setup":
-        label = "TRELLIS.2" if model_backend == "trellis2" else "Hunyuan3D"
+        label = (
+            "TRELLIS.2 Turbo"
+            if model_backend == "trellis2-turbo"
+            else ("TRELLIS.2" if model_backend == "trellis2" else "Hunyuan3D")
+        )
         emit("runtime_ready", f"Standalone {label} runtime is ready.")
         emit("done", f"Standalone {label} runtime is ready.")
         return

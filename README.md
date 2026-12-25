@@ -9,6 +9,7 @@ TripoSplat, and TRELLIS.2.
 | Hunyuan3D 2.1 | Mesh/PBR GLB, mesh-only GLB, texture-only GLB | Integrated |
 | TripoSplat | Gaussian splats and point-cloud-style exports | Supported model family; Tauri backend integration next |
 | TRELLIS.2 4B | O-Voxel/PBR GLB | Experimental integration |
+| TRELLIS.2 Turbo | O-Voxel/PBR GLB (4-step CFG-free shape via `voyager-so/TRELLIS.2-Turbo`) | Integrated |
 
 ## Example Output
 
@@ -96,6 +97,10 @@ Use the app like a normal desktop tool.
    - `TRELLIS.2 4B` generates a textured GLB through Microsoft's official
      TRELLIS.2 pipeline and currently follows its Linux/CUDA/native-extension
      requirements.
+   - `TRELLIS.2 Turbo` (`trellis2-turbo`) uses Voyager's distilled 4-step
+     `voyager-so/TRELLIS.2-Turbo` weights on the same TRELLIS.2 runtime with
+     faster shape generation (4 steps, CFG 1.0) and MIT BiRefNet background
+     removal.
 
    TRELLIS.2 also depends on gated Hugging Face models. Before choosing
    `Prepare` for TRELLIS.2, sign in to Hugging Face with the account you use for

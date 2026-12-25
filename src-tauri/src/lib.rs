@@ -40,6 +40,7 @@ const HUNYUAN_SOURCE_MARKER: &str = ".ih3d-source-v1-ready";
 const HUNYUAN_MODEL_MARKER: &str = ".ih3d-models-v1-ready";
 const TRELLIS_SOURCE_MARKER: &str = ".i3d-trellis-source-v1-ready";
 const TRELLIS_MODEL_MARKER: &str = ".i3d-trellis-models-v3-ready";
+const TRELLIS_TURBO_MODEL_MARKER: &str = ".i3d-trellis-turbo-models-v1-ready";
 const HUNYUAN_ENV_MARKER: &str = ".i3d-hunyuan-env-v2-ready";
 const TRELLIS_ENV_MARKER: &str = ".i3d-trellis-env-v3-ready";
 const WHEEL_MARKER: &str = ".ih3d-texture-wheels-v1-ready";
@@ -78,6 +79,7 @@ struct RuntimeStatus {
     trellis_env_ready: bool,
     trellis_source_ready: bool,
     trellis_models_ready: bool,
+    trellis_turbo_models_ready: bool,
     shape_model_ready: bool,
     paint_model_ready: bool,
     texture_wheels_ready: bool,
@@ -852,7 +854,10 @@ fn legacy_models_present(dir: &Path) -> bool {
     if !dir.is_dir() {
         return false;
     }
-    if dir.join(HUNYUAN_MODEL_MARKER).is_file() || dir.join(TRELLIS_MODEL_MARKER).is_file() {
+    if dir.join(HUNYUAN_MODEL_MARKER).is_file()
+        || dir.join(TRELLIS_MODEL_MARKER).is_file()
+        || dir.join(TRELLIS_TURBO_MODEL_MARKER).is_file()
+    {
         return true;
     }
     let hub = dir.join("huggingface").join("hub");
@@ -1050,11 +1055,18 @@ fn env_marker_flavor(env: &Path) -> String {
 }
 
 fn normalize_model_backend(value: &str) -> String {
-    match value.trim() {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "trellis2-turbo" | "trellis-turbo" | "trellis2_turbo" | "turbo" => {
+            "trellis2-turbo".to_string()
+        }
         "trellis2" | "trellis" => "trellis2".to_string(),
         "hunyuan" | "" => "hunyuan".to_string(),
         _ => "hunyuan".to_string(),
     }
+}
+
+fn is_trellis_backend(backend: &str) -> bool {
+    matches!(backend, "trellis2" | "trellis2-turbo")
 }
 
 fn hunyuan_env_ready(env: &Path) -> bool {
@@ -1253,13 +1265,16 @@ fn apply_mesh_detail_preset(options: &mut HunyuanOptions) {
 }
 
 fn apply_trellis_preset(options: &mut HunyuanOptions) {
+    let is_turbo = options.model_backend == "trellis2-turbo";
     match options.trellis_preset.as_str() {
         "preview" => {
             options.trellis_resolution = 512;
             options.trellis_sparse_steps = 12;
-            options.trellis_shape_steps = 12;
+            options.trellis_shape_steps = if is_turbo { 4 } else { 12 };
+            options.trellis_shape_guidance = if is_turbo { 1.0 } else { 7.5 };
             options.trellis_texture_steps = 12;
-            options.trellis_texture_guidance = 3.0;
+            options.trellis_texture_guidance = if is_turbo { 1.0 } else { 3.0 };
+            options.trellis_texture_rescale = if is_turbo { 0.0 } else { 0.5 };
             options.trellis_decimation_target = 20_000;
             options.trellis_texture_size = 1024;
             options.trellis_remesh = false;
@@ -1267,29 +1282,35 @@ fn apply_trellis_preset(options: &mut HunyuanOptions) {
         "standard" => {
             options.trellis_resolution = 1024;
             options.trellis_sparse_steps = 12;
-            options.trellis_shape_steps = 12;
+            options.trellis_shape_steps = if is_turbo { 4 } else { 12 };
+            options.trellis_shape_guidance = if is_turbo { 1.0 } else { 7.5 };
             options.trellis_texture_steps = 12;
-            options.trellis_texture_guidance = 7.5;
+            options.trellis_texture_guidance = if is_turbo { 1.0 } else { 7.5 };
+            options.trellis_texture_rescale = if is_turbo { 0.0 } else { 0.5 };
             options.trellis_decimation_target = 100_000;
             options.trellis_texture_size = 2048;
             options.trellis_remesh = false;
         }
         "quality" => {
             options.trellis_resolution = 1024;
-            options.trellis_sparse_steps = 25;
-            options.trellis_shape_steps = 25;
-            options.trellis_texture_steps = 25;
-            options.trellis_texture_guidance = 7.5;
+            options.trellis_sparse_steps = if is_turbo { 12 } else { 25 };
+            options.trellis_shape_steps = if is_turbo { 4 } else { 25 };
+            options.trellis_shape_guidance = if is_turbo { 1.0 } else { 7.5 };
+            options.trellis_texture_steps = if is_turbo { 16 } else { 25 };
+            options.trellis_texture_guidance = if is_turbo { 1.0 } else { 7.5 };
+            options.trellis_texture_rescale = if is_turbo { 0.0 } else { 0.5 };
             options.trellis_decimation_target = 200_000;
             options.trellis_texture_size = 2048;
             options.trellis_remesh = false;
         }
         "highpoly" => {
             options.trellis_resolution = 1024;
-            options.trellis_sparse_steps = 25;
-            options.trellis_shape_steps = 25;
-            options.trellis_texture_steps = 25;
-            options.trellis_texture_guidance = 7.5;
+            options.trellis_sparse_steps = if is_turbo { 12 } else { 25 };
+            options.trellis_shape_steps = if is_turbo { 4 } else { 25 };
+            options.trellis_shape_guidance = if is_turbo { 1.0 } else { 7.5 };
+            options.trellis_texture_steps = if is_turbo { 16 } else { 25 };
+            options.trellis_texture_guidance = if is_turbo { 1.0 } else { 7.5 };
+            options.trellis_texture_rescale = if is_turbo { 0.0 } else { 0.5 };
             options.trellis_decimation_target = 500_000;
             options.trellis_texture_size = 4096;
             options.trellis_remesh = false;
@@ -1302,7 +1323,7 @@ fn apply_trellis_preset(options: &mut HunyuanOptions) {
 fn normalize_options_for_job(options: &mut HunyuanOptions) -> Result<(), String> {
     options.model_backend = normalize_model_backend(&options.model_backend);
     apply_mesh_detail_preset(options);
-    if options.model_backend == "trellis2" {
+    if is_trellis_backend(&options.model_backend) {
         apply_trellis_preset(options);
         options.mode = "meshTexture".to_string();
     }
@@ -1854,7 +1875,7 @@ fn runtime_ready_for_generation(app: &AppHandle, options: &HunyuanOptions) -> Re
             "The selected app runtime is installed for {installed_profile}, but this job is set to {requested_profile}. Choose Prepare to install the selected PyTorch profile."
         ));
     }
-    if model_backend == "trellis2" {
+    if is_trellis_backend(&model_backend) {
         if !trellis_env_ready(&env) {
             return Err(
                 "TRELLIS.2 runtime setup is not finished yet. Choose Set up now first.".to_string(),
@@ -1865,7 +1886,16 @@ fn runtime_ready_for_generation(app: &AppHandle, options: &HunyuanOptions) -> Re
                 "TRELLIS.2 source setup is not finished yet. Choose Set up now first.".to_string(),
             );
         }
-        if !models.join(TRELLIS_MODEL_MARKER).is_file() {
+        if model_backend == "trellis2-turbo" {
+            let ready = models.join(TRELLIS_TURBO_MODEL_MARKER).is_file()
+                || model_cache_has_snapshot(&models, "voyager-so/TRELLIS.2-Turbo");
+            if !ready {
+                return Err(
+                    "TRELLIS.2 Turbo model downloads are not finished yet. Choose Set up now first."
+                        .to_string(),
+                );
+            }
+        } else if !models.join(TRELLIS_MODEL_MARKER).is_file() {
             return Err(
                 "TRELLIS.2 model downloads are not finished yet. Choose Set up now first."
                     .to_string(),
@@ -1933,7 +1963,7 @@ fn check_runtime(
     let env_python = env_python_path(&env);
     let hunyuan_source = hunyuan_source_dir_opts(&app, &resolved_options)?;
     let trellis_source = trellis_source_dir_opts(&app, &resolved_options)?;
-    let source = if selected_backend == "trellis2" {
+    let source = if is_trellis_backend(&selected_backend) {
         trellis_source.clone()
     } else {
         hunyuan_source.clone()
@@ -1949,12 +1979,14 @@ fn check_runtime(
     let trellis_source_ready = trellis_source.join(TRELLIS_SOURCE_MARKER).is_file();
     let hunyuan_models_ready = models.join(HUNYUAN_MODEL_MARKER).is_file() || tencent_ready;
     let trellis_models_ready = models.join(TRELLIS_MODEL_MARKER).is_file();
-    let selected_models_ready = if selected_backend == "trellis2" {
-        trellis_models_ready
-    } else {
-        hunyuan_models_ready
+    let trellis_turbo_models_ready = models.join(TRELLIS_TURBO_MODEL_MARKER).is_file()
+        || model_cache_has_snapshot(&models, "voyager-so/TRELLIS.2-Turbo");
+    let selected_models_ready = match selected_backend.as_str() {
+        "trellis2-turbo" => trellis_turbo_models_ready,
+        "trellis2" => trellis_models_ready,
+        _ => hunyuan_models_ready,
     };
-    let selected_source_ready = if selected_backend == "trellis2" {
+    let selected_source_ready = if is_trellis_backend(&selected_backend) {
         trellis_source_ready
     } else {
         hunyuan_source_ready
@@ -1975,13 +2007,14 @@ fn check_runtime(
         model_dir: models.display().to_string(),
         models_ready: selected_models_ready,
         selected_backend,
-        any_models_ready: hunyuan_models_ready || trellis_models_ready,
+        any_models_ready: hunyuan_models_ready || trellis_models_ready || trellis_turbo_models_ready,
         hunyuan_env_ready,
         hunyuan_source_ready,
         hunyuan_models_ready,
         trellis_env_ready,
         trellis_source_ready,
         trellis_models_ready,
+        trellis_turbo_models_ready,
         shape_model_ready: tencent_ready,
         paint_model_ready: tencent_ready
             && model_cache_has_snapshot(&models, "facebook/dinov2-giant"),
@@ -2424,7 +2457,7 @@ fn start_worker_job_core(
     }
     let requested_backend = normalize_model_backend(&options.model_backend);
     if action == "generate"
-        && requested_backend != "trellis2"
+        && !is_trellis_backend(&requested_backend)
         && options.mode == "textureOnly"
         && options.mesh_input_path.trim().is_empty()
     {
@@ -3067,6 +3100,18 @@ fn agent_options_from_request(
             serde_json::Value::String("custom".to_string()),
         );
     }
+    if overrides
+        .get("modelBackend")
+        .and_then(|value| value.as_str())
+        .map(normalize_model_backend)
+        .as_deref()
+        == Some("trellis2-turbo")
+    {
+        base.insert("trellisShapeSteps".to_string(), serde_json::json!(4));
+        base.insert("trellisShapeGuidance".to_string(), serde_json::json!(1.0));
+        base.insert("trellisTextureGuidance".to_string(), serde_json::json!(1.0));
+        base.insert("trellisTextureRescale".to_string(), serde_json::json!(0.0));
+    }
     for (key, value) in overrides {
         base.insert(key.clone(), value.clone());
     }
@@ -3574,6 +3619,37 @@ mod agent_port_tests {
         assert_eq!(agent_api_port_from_args(args(&["--agent-api-port=17556"])), Some(17556));
         assert_eq!(agent_api_port_from_args(args(&["--agent-port", "17557"])), Some(17557));
         assert_eq!(agent_api_port_from_args(args(&["--headless"])), None);
+    }
+
+    #[test]
+    fn normalizes_trellis2_turbo_backend_and_presets() {
+        assert_eq!(normalize_model_backend("trellis2-turbo"), "trellis2-turbo");
+        assert_eq!(normalize_model_backend("turbo"), "trellis2-turbo");
+        assert_eq!(normalize_model_backend("trellis2"), "trellis2");
+        assert!(is_trellis_backend("trellis2-turbo"));
+        assert!(is_trellis_backend("trellis2"));
+        assert!(!is_trellis_backend("hunyuan"));
+
+        let mut opts = default_hunyuan_options();
+        opts.model_backend = "trellis2-turbo".to_string();
+        opts.trellis_preset = "standard".to_string();
+        normalize_options_for_job(&mut opts).expect("normalize turbo standard");
+        assert_eq!(opts.trellis_shape_steps, 4);
+        assert_eq!(opts.trellis_shape_guidance, 1.0);
+        assert_eq!(opts.trellis_texture_guidance, 1.0);
+        assert_eq!(opts.trellis_texture_rescale, 0.0);
+        assert_eq!(opts.mode, "meshTexture");
+
+        let partial = agent_options_from_request(Some(serde_json::json!({
+            "modelBackend": "trellis2-turbo",
+            "trellisResolution": 512
+        })))
+        .expect("partial turbo override");
+        assert_eq!(partial.trellis_preset, "custom");
+        assert_eq!(partial.trellis_resolution, 512);
+        assert_eq!(partial.trellis_shape_steps, 4);
+        assert_eq!(partial.trellis_shape_guidance, 1.0);
+        assert_eq!(partial.trellis_texture_guidance, 1.0);
     }
 
     #[test]
