@@ -2120,10 +2120,14 @@ def install_texture_wheels(python_path: Path, paths: dict[str, Path]) -> None:
 TEXTURE_BUILD_ERROR_FILE = ".ih3d-texture-build-error.txt"
 CUDA_REDIST_BASE_URL = "https://developer.download.nvidia.com/compute/cuda/redist"
 # PyTorch CUDA version -> NVIDIA redist release with the same minor version.
-CUDA_REDIST_RELEASES = {(12, 4): "12.4.1", (12, 8): "12.8.1"}
+CUDA_REDIST_RELEASES = {(12, 4): "12.4.1", (12, 8): "12.8.1", (13, 4): "13.4.2"}
 CUDA_REDIST_COMPONENTS = ("cuda_nvcc", "cuda_cudart", "cuda_cccl")
+CUDA_REDIST_COMPONENTS_BY_MAJOR = {
+    12: ("cuda_nvcc", "cuda_cudart", "cuda_cccl"),
+    13: ("cuda_nvcc", "cuda_cudart", "cuda_crt", "cccl"),
+}
 # Newest GCC each nvcc release accepts.
-NVCC_MAX_GCC = {(12, 4): 13, (12, 6): 13, (12, 8): 14, (12, 9): 14}
+NVCC_MAX_GCC = {(12, 4): 13, (12, 6): 13, (12, 8): 14, (12, 9): 14, (13, 4): 16}
 # glibc 2.41+ declares these math functions noexcept; CUDA 12.x headers do not.
 CUDA_GLIBC_NOEXCEPT_FUNCTIONS = ("rsqrt", "rsqrtf", "sinpi", "sinpif", "cospi", "cospif")
 
@@ -2203,7 +2207,8 @@ def ensure_redist_cuda_home(python_path: Path, info: dict[str, Any], wanted: tup
     manifest_path = home / "redistrib.json"
     download_file(f"{CUDA_REDIST_BASE_URL}/redistrib_{release}.json", manifest_path, f"CUDA {release} manifest")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for component in CUDA_REDIST_COMPONENTS:
+    components = CUDA_REDIST_COMPONENTS_BY_MAJOR.get(wanted[0], CUDA_REDIST_COMPONENTS)
+    for component in components:
         entry = manifest[component]["linux-x86_64"]
         archive = home / Path(entry["relative_path"]).name
         download_file(f"{CUDA_REDIST_BASE_URL}/{entry['relative_path']}", archive, f"CUDA {component}")
@@ -2239,7 +2244,8 @@ def ensure_redist_cuda_home(python_path: Path, info: dict[str, Any], wanted: tup
                 target = home / "include" / header.name
                 if header.name != "__init__.py" and not target.exists():
                     target.symlink_to(header)
-    patch_cuda_math_headers(home)
+    if wanted[0] < 13:
+        patch_cuda_math_headers(home)
     ready.write_text(release + "\n", encoding="utf-8")
     return home
 

@@ -105,6 +105,7 @@ struct GpuVram {
 struct VramStatus {
     available: bool,
     gpus: Vec<GpuVram>,
+    cuda_driver_version: Option<String>,
     message: String,
 }
 
@@ -2031,6 +2032,35 @@ fn check_runtime(
     })
 }
 
+fn parse_nvidia_smi_cuda_version(text: &str) -> Option<String> {
+    for marker in ["CUDA UMD Version:", "CUDA Version:"] {
+        if let Some(pos) = text.find(marker) {
+            let rest = text[pos + marker.len()..].trim_start();
+            let token: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect();
+            let mut parts = token.split('.');
+            if let (Some(maj), Some(min)) = (parts.next(), parts.next()) {
+                if !maj.is_empty() && !min.is_empty() {
+                    return Some(format!("{maj}.{min}"));
+                }
+            }
+        }
+    }
+    None
+}
+
+fn detect_nvidia_driver_cuda_version() -> Option<String> {
+    let mut command = Command::new("nvidia-smi");
+    hide_command_window(&mut command);
+    let output = command.output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    parse_nvidia_smi_cuda_version(&String::from_utf8_lossy(&output.stdout))
+}
+
 #[tauri::command]
 fn get_vram_status() -> VramStatus {
     let mut command = Command::new("nvidia-smi");
@@ -2046,6 +2076,7 @@ fn get_vram_status() -> VramStatus {
             return VramStatus {
                 available: false,
                 gpus: Vec::new(),
+                cuda_driver_version: None,
                 message: String::from_utf8_lossy(&output.stderr).trim().to_string(),
             };
         }
@@ -2053,6 +2084,7 @@ fn get_vram_status() -> VramStatus {
             return VramStatus {
                 available: false,
                 gpus: Vec::new(),
+                cuda_driver_version: None,
                 message: format!("VRAM unavailable: {error}"),
             };
         }
@@ -2076,8 +2108,15 @@ fn get_vram_status() -> VramStatus {
         })
         .collect::<Vec<_>>();
 
+    let cuda_driver_version = if gpus.is_empty() {
+        None
+    } else {
+        detect_nvidia_driver_cuda_version()
+    };
+
     VramStatus {
         available: !gpus.is_empty(),
+        cuda_driver_version,
         message: if gpus.is_empty() {
             "No NVIDIA GPUs reported.".to_string()
         } else {

@@ -112,6 +112,7 @@ type GpuVram = {
 type VramStatus = {
   available: boolean;
   gpus: GpuVram[];
+  cudaDriverVersion?: string | null;
   message: string;
 };
 
@@ -786,10 +787,26 @@ function gpuOptionLabel(gpu: GpuVram) {
   return `${gpu.index}: ${gpu.name} sm_${gpu.computeCap.replace(".", "")}`;
 }
 
-// CUDA 13.4 (PyTorch 2.15) is verified end to end on Linux. Windows keeps CUDA 12.8: its Hunyuan
-// texture step installs prebuilt wheels made for the older PyTorch.
-const RTX50_PROFILE = typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent) ? "cu128" : "cu134";
-const RTX50_PROFILE_NAME = RTX50_PROFILE === "cu134" ? "CUDA 13.4" : "CUDA 12.8";
+// CUDA 13.4 (PyTorch 2.15) is verified end to end on Linux when the NVIDIA driver supports 13.4+.
+// Windows and older Linux drivers (< 13.4) use CUDA 12.8.
+const IS_WINDOWS_CLIENT = typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent);
+
+function parseCudaVersionTuple(value?: string | null): [number, number] | null {
+  if (!value) return null;
+  const match = value.trim().match(/^(\d+)\.(\d+)/);
+  return match ? [Number(match[1]), Number(match[2])] : null;
+}
+
+function driverSupportsCuda(driverVersion: string | null | undefined, major: number, minor: number): boolean {
+  const parsed = parseCudaVersionTuple(driverVersion);
+  if (!parsed) return true;
+  return parsed[0] > major || (parsed[0] === major && parsed[1] >= minor);
+}
+
+function recommendedRtx50Profile(vram: VramStatus | null): "cu128" | "cu134" {
+  if (IS_WINDOWS_CLIENT) return "cu128";
+  return driverSupportsCuda(vram?.cudaDriverVersion, 13, 4) ? "cu134" : "cu128";
+}
 
 function runtimeProfileLabel(profile: string) {
   if (profile === "cu134") return "CUDA 13.4 / RTX 50 newest";
@@ -999,7 +1016,12 @@ function App() {
     () => selectedCudaGpu(vram, options.cudaDevice),
     [options.cudaDevice, vram]
   );
-  const shouldRecommendRtx50Profile = Boolean(rtx50RecommendationGpu && options.runtimeProfile !== RTX50_PROFILE);
+  const rtx50TargetProfile = useMemo(() => recommendedRtx50Profile(vram), [vram]);
+  const rtx50TargetProfileName = rtx50TargetProfile === "cu134" ? "CUDA 13.4" : "CUDA 12.8";
+  const rtx50DriverFallbackNote = !IS_WINDOWS_CLIENT && rtx50TargetProfile === "cu128" && vram?.cudaDriverVersion
+    ? ` (driver supports CUDA ${vram.cudaDriverVersion}; update driver to 13.4+ for CUDA 13.4)`
+    : "";
+  const shouldRecommendRtx50Profile = Boolean(rtx50RecommendationGpu && options.runtimeProfile !== rtx50TargetProfile);
   const selectedBackendLabel = backendLabels[options.modelBackend];
   const isHunyuanBackend = options.modelBackend === "hunyuan";
   const isTrellisBackend = isTrellisBackendValue(options.modelBackend);
@@ -3080,14 +3102,14 @@ function App() {
               {shouldRecommendRtx50Profile && rtx50RecommendationGpu ? (
                 <div className="runtime-recommendation">
                   <span>
-                    {rtx50RecommendationGpu.name} detected. {RTX50_PROFILE_NAME} is recommended for RTX 50 GPUs.
+                    {rtx50RecommendationGpu.name} detected. {rtx50TargetProfileName} is recommended for RTX 50 GPUs{rtx50DriverFallbackNote}.
                   </span>
                   <button
                     className="secondary mini-action"
                     disabled={busy}
-                    onClick={() => setOptions((current) => ({ ...current, runtimeProfile: RTX50_PROFILE }))}
+                    onClick={() => setOptions((current) => ({ ...current, runtimeProfile: rtx50TargetProfile }))}
                   >
-                    Use {RTX50_PROFILE_NAME}
+                    Use {rtx50TargetProfileName}
                   </button>
                 </div>
               ) : null}
@@ -3269,14 +3291,14 @@ function App() {
               {shouldRecommendRtx50Profile && rtx50RecommendationGpu ? (
                 <div className="runtime-recommendation setup-recommendation">
                   <span>
-                    {rtx50RecommendationGpu.name} detected. {RTX50_PROFILE_NAME} is recommended for RTX 50 GPUs.
+                    {rtx50RecommendationGpu.name} detected. {rtx50TargetProfileName} is recommended for RTX 50 GPUs{rtx50DriverFallbackNote}.
                   </span>
                   <button
                     className="secondary mini-action"
                     disabled={busy}
-                    onClick={() => setOptions((current) => ({ ...current, runtimeProfile: RTX50_PROFILE }))}
+                    onClick={() => setOptions((current) => ({ ...current, runtimeProfile: rtx50TargetProfile }))}
                   >
-                    Use {RTX50_PROFILE_NAME}
+                    Use {rtx50TargetProfileName}
                   </button>
                 </div>
               ) : null}
